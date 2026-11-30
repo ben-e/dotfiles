@@ -1,301 +1,197 @@
--- Description -----------------------------------------------------------------
--- My single file Neovim config.
--- Ben Ewing on 2023-01-17
+-- Ben Ewing
+-- 2026-03-16
 
 -- Options ---------------------------------------------------------------------
--- Show line numbers by default
-vim.wo.number = true
+-- Leader and local leader
+vim.g.mapleader = "\\"
+vim.g.maplocalleader = ","
 
--- Make tabs two characters long
-vim.opt.shiftwidth = 2
-vim.opt.tabstop = 2
+-- Files
+vim.o.undofile = true -- Persistent undo across sessions
+vim.o.backup = false -- Don't create backup files
+vim.o.writebackup = false -- Don't create backup before overwriting
+vim.o.swapfile = false -- Don't create swap files
 
--- Split windows to the right (when splitting vertically) or below (when
--- splitting horizontally)
-vim.opt.splitbelow = true
-vim.opt.splitright = true
+-- Clipboard
+vim.schedule(function()
+	vim.o.clipboard = "unnamedplus"
+end)
 
--- Allow nicer colors (for nicer colorschemes)
-vim.o.termguicolors = true
+-- Interaction
+vim.o.updatetime = 250 -- Faster CursorHold events
 
--- Use the system clipboard
-vim.opt.clipboard = "unnamedplus"
+-- Search with smart case
+vim.o.ignorecase = true
+vim.o.smartcase = true
+vim.o.infercase = true
+vim.o.inccommand = "split"
 
--- Prevent neovim from creating various files
-vim.opt.swapfile = false
+-- Indentation
+vim.o.smartindent = true
+vim.o.tabstop = 2
+vim.o.shiftwidth = 2
+vim.o.shiftround = true
+vim.o.expandtab = true
 
--- Enforce utf-8 file encoding, utf-8 is the default, but this will force
-vim.opt.fileencoding = "utf-8"
+-- Wrapping (breakindent/linebreak take effect when wrap is toggled on)
+vim.o.wrap = false
+vim.o.breakindent = true -- Indent wrapped lines to match start
+vim.o.linebreak = true -- Wrap at word boundaries
 
--- Ignore case when searching, unless uppercase letters are explicitly used
-vim.opt.ignorecase = true
-vim.opt.smartcase = true
+-- UI
+vim.o.virtualedit = "block" -- Allow cursor past end of line in visual block mode
+vim.o.scrolloff = 8 -- Keep 8 lines visible above/below cursor
+vim.o.number = true -- Show line numbers
+vim.o.cursorline = true -- Highlight current line
+vim.o.signcolumn = "yes" -- Always show sign column to avoid text shifting
+vim.o.list = true -- Show whitespace characters
+vim.o.listchars = "tab:» ,trail:·,nbsp:␣"
 
--- prevent cursor from reaching the bottom of the screen until reaching the
--- end of the buffer
-vim.opt.scrolloff = 8
+-- Splits
+vim.o.splitbelow = true
+vim.o.splitright = true
+vim.o.splitkeep = "screen" -- Keep text on screen the same when splitting
 
--- Keep space in the gutter for diagnostic flags
-vim.opt.signcolumn = 'yes'
+-- Completion
+vim.o.completeopt = "menuone,noselect,popup"
 
--- Allow which-key to respond quickly
-vim.o.timeoutlen = 300
-
--- Plugin configurations -------------------------------------------------------
--- Configs come before actual plugins so we can use the config functions in lazy
-
--- LSP setup
-local lsp_zero_setup = function()
-	local lspz = require("lsp-zero")
-
-	-- This is lsp-zero's recommended set of preferences, see more on GitHub
-	lspz.preset("recommended")
-
-	-- Install language servers via Mason/lspconfig
-	lspz.ensure_installed({
-		"clangd", "cssls", "dockerls", "gopls", "html", "jsonls", "pyright",
-		"r_language_server", "rust_analyzer", "sumneko_lua", "yamlls", "zls"
-	})
-
-	-- Configure cmp
-	-- This sets up sources other than the defaults (vim-dadbod, nvimr), and
-	-- changes select behavior so that cmp suggestions aren't accepted
-	-- by default (i.e. you need to hit tab once to use a cmp suggestion).
-	-- local cmp = require("cmp")
-	lspz.setup_nvim_cmp({
-		sources = {
-			{ name = 'nvim_lsp', keyword_length = 2 },
-			-- { name = 'cmp_nvim_r', keyword_length = 2 },
-			-- { name = 'vim-dadbod-completion', keyword_length = 2 },
-			{ name = 'buffer', keyword_length = 3 },
-			{ name = 'path', keyword_length = 3 },
-			{ name = 'luasnip', keyword_length = 3 },
-		}
-	})
-
-	-- Configure lsp-zero for neovim development
-	lspz.nvim_workspace()
-
-	lspz.setup()
-end
-
--- which-key setup
-local which_key_setup = function()
-	local wk = require("which-key")
-
-	wk.setup()
-
-	wk.register({
-		["<leader>"] = {
-			f = {
-				name = "Find"
-			}
-		}
-	})
-end
-
--- lualine setup
-local lualine_setup = function()
-	local ll = require("lualine")
-
-	ll.setup({
-		options = {
-			globalstatus = true,
-			icons_enabled = true,
-			theme = "auto",
-			always_divide_middle = true,
-		},
-		sections = {
-			-- left
-			lualine_a = { "mode" },
-			lualine_b = { "branch" },
-			lualine_c = { "diff" },
-			-- right
-			lualine_x = { "filetype" },
-			lualine_y = { "location" },
-			lualine_z = { "progress" }
-		}
-	})
-end
-
--- treesitter setup
-local treesitter_setup = function ()
-	require("nvim-treesitter.configs").setup({
-		ensure_installed = { "bash", "c", "css", "dockerfile", "go", "jq", "json", "lua",
-												 "markdown", "python", "r", "rust", "sql", "zig" },
-		highlight = {
-			enable = true
-		},
-		indent = {
-			enable = true
-		},
-		context_commentstring = {
-			enable = true
-		}
-	})
-end
 -- Plugins ---------------------------------------------------------------------
-local lazypath = vim.fn.stdpath("data") .. "/lazy/lazy.nvim"
-if not vim.loop.fs_stat(lazypath) then
-	vim.fn.system({
-		"git",
-		"clone",
-		"--filter=blob:none",
-		"https://github.com/folke/lazy.nvim.git",
-		"--branch=stable",
-		lazypath,
-	})
-end
-vim.opt.rtp:prepend(lazypath)
+vim.pack.add({ "https://github.com/nvim-treesitter/nvim-treesitter" })
+vim.pack.add({ "https://github.com/stevearc/conform.nvim" })
+vim.pack.add({ "https://github.com/nvim-mini/mini.nvim" })
+-- vim.pack.add({ "https://github.com/zenbones-theme/zenbones.nvim" })
+vim.pack.add({ { src = "https://github.com/saghen/blink.lib" } })
+vim.pack.add({ { src = "https://github.com/saghen/blink.cmp" } })
 
-require("lazy").setup({
-	-- Colorschemes
-	-- lazy loading means that these won't show up live when typing :colorscheme,
-	-- but they will load without error
-	{ "folke/tokyonight.nvim", lazy = true },
-	{ "nsgrantham/poolside-vim", lazy = true },
-	{ "catppuccin/nvim", lazy = true, name = "catppuccin" },
+-- Colorscheme -----------------------------------------------------------------
+vim.cmd.colorscheme("miniwinter")
 
-	-- Easy comment toggling
-	"numToStr/Comment.nvim",
+vim.keymap.set("n", "<leader>b", function()
+	if vim.o.background == "dark" then
+		vim.o.background = "light"
+	else
+		vim.o.background = "dark"
+	end
+end)
 
-	-- Easily surround selection
-	"machakann/vim-sandwich",
-
-	-- Close buffers without closing windows
-	"famiu/bufdelete.nvim",
-
-	-- File tree, lazy load when toggling
-	{
-		"nvim-neo-tree/neo-tree.nvim",
-		dependencies = {
-			"nvim-lua/plenary.nvim",
-			"nvim-tree/nvim-web-devicons",
-			"MunifTanjim/nui.nvim"
-		},
-		cmd = "NeoTreeFloatToggle",
-		config = true
-	},
-
-	-- Terminal, lazy load when toggling
-	{
-		"akinsho/toggleterm.nvim",
-		cmd = "ToggleTerm",
-		config = function()
-			require("toggleterm").setup({
-				direction = "float",
-			})
-		end
-	},
-
-	-- Fuzzy finder
-	-- TODO telescope + LSP?
-	-- TODO lazy load this
-	"nvim-telescope/telescope.nvim",
-
-	-- LSP/Autocomplete
-	{
-		"VonHeikemen/lsp-zero.nvim",
-		dependencies = {
-			-- LSP
-			"neovim/nvim-lspconfig",
-			"williamboman/mason.nvim",
-			"williamboman/mason-lspconfig.nvim",
-			-- Autocomplete
-			"hrsh7th/nvim-cmp",
-			"hrsh7th/cmp-nvim-lsp",
-			"hrsh7th/cmp-buffer",
-			"hrsh7th/cmp-path",
-			-- Snippets, I don't really use these, but required by lsp-zero
-			"L3MON4D3/LuaSnip"
-		},
-		event = "InsertEnter",
-		config = lsp_zero_setup
-	},
-
-	-- treesitter
-	{
-		"nvim-treesitter/nvim-treesitter",
-		config = treesitter_setup
-	},
-
-	-- A nice bufferline at the top
-	{
-  	"akinsho/bufferline.nvim",
-		config = true
-	},
-	-- A nice status line on the bottom 
-	{
-    "nvim-lualine/lualine.nvim",
-    config = lualine_setup
-  },
-	-- Key mapping hits
-	{
-		"folke/which-key.nvim",
-		config = which_key_setup
+-- Mini: Editing ---------------------------------------------------------------
+require("mini.ai").setup()
+require("mini.pairs").setup()
+require("mini.surround").setup()
+require("mini.comment").setup({
+	mappings = {
+		comment = "<leader>c",
+		comment_line = "<leader>c",
+		comment_visual = "<leader>c",
+		textobject = "<leader>c",
 	},
 })
 
--- Set color scheme ------------------------------------------------------------
--- Setting the colorscheme after lazy.nvim means that any lazy.nvim updates
--- (or other delays in startup) will show the default colorscheme first, but
--- this avoids an error when trying to load an uninstalled colorscheme on
--- startup.
--- vim.cmd.colorscheme("catppuccin")
-vim.cmd.colorscheme("tokyonight-night")
+-- Treesitter ------------------------------------------------------------------
+require("nvim-treesitter").setup({
+	auto_install = true,
+	highlight = {
+		enable = true,
+		additional_vim_regex_highlighting = false,
+	},
+	indent = { enable = true },
+})
 
--- Keymaps ---------------------------------------------------------------------
--- Set the leader key
-vim.keymap.set("", "<Space>", "<Nop>", { silent = true })
-vim.g.mapleader = " "
+-- LSP + Completion -----------------------------------------------------------
+require("blink.cmp").setup()
 
--- Toggle NeoTree
-vim.keymap.set("n", "<leader>e", "<cmd>NeoTreeFloatToggle<cr>", { silent = true, desc = "Toggle file explorer" })
+-- LSPs
+vim.lsp.enable("clangd")
+vim.lsp.enable("rust_analyzer")
+vim.lsp.enable("ty")
 
--- Toggle terminal, in every mode
--- I'd prefer to map this to <leader>t to match NeoTree, but this is practical
-vim.keymap.set("n", [[<c-\>]], "<cmd>ToggleTerm<cr>", { silent = true, desc = "Toggle terminal" })
-vim.keymap.set("i", [[<c-\>]], "<cmd>ToggleTerm<cr>", { silent = true, desc = "Toggle terminal" })
-vim.keymap.set("t", [[<c-\>]], "<cmd>ToggleTerm<cr>", { silent = true, desc = "Toggle terminal" })
+-- Go to definition
+vim.keymap.set("n", "gd", vim.lsp.buf.definition, { buffer = true })
 
---Fuzzy finder
-local tbuiltin = require('telescope.builtin')
-vim.keymap.set('n', '<leader>ff', tbuiltin.find_files, { silent = true, desc = "Files" })
-vim.keymap.set('n', '<leader>fg', tbuiltin.live_grep, { silent = true, desc = "Grep" })
-vim.keymap.set('n', '<leader>fb', tbuiltin.buffers, { silent = true, desc = "Buffer" })
-vim.keymap.set('n', '<leader>fh', tbuiltin.help_tags, { silent = true, desc = "Help" })
-
--- Window navigation
-vim.keymap.set("n", "<C-h>", "<C-w>h", { silent = true })
-vim.keymap.set("n", "<C-j>", "<C-w>j", { silent = true })
-vim.keymap.set("n", "<C-k>", "<C-w>k", { silent = true })
-vim.keymap.set("n", "<C-l>", "<C-w>l", { silent = true })
-
--- Buffer navigation
-vim.keymap.set("n", "<S-l>", ":bnext<CR>", { silent = true })
-vim.keymap.set("n", "<S-h>", ":bprevious<CR>", { silent = true })
-
--- Manage buffers
-vim.keymap.set("n", "<leader>c", "<cmd>Bdelete!<CR>", { silent = true, desc = "Close buffer" })
-
--- Adjust indentation without leaving visual mode
-vim.keymap.set("v", "<", "<gv", { silent = true })
-vim.keymap.set("v", ">", ">gv", { silent = true })
-
--- Toggle comments
-vim.keymap.set("n", "<leader>/", "<cmd>lua require('Comment.api').toggle.linewise.current()<CR>",
-	{ silent = true, desc = "Toggle comment" })
-vim.keymap.set("x", "<leader>/", '<ESC><CMD>lua require("Comment.api").toggle.linewise(vim.fn.visualmode())<CR>',
-	{ silent = true, desc = "Toggle comment" })
-
--- Autocommands ----------------------------------------------------------------
--- Exit quickfix/help/man/lspinfo windows by hitting q
-vim.api.nvim_create_autocmd({ "FileType" }, {
-	pattern = { "qf", "help", "man", "lspinfo", "telescope" },
+-- Show diagnostics under cursor
+vim.api.nvim_create_autocmd({ "CursorHold" }, {
 	callback = function()
-		vim.keymap.set("n", "q", "<cmd>close<cr>", { noremap = true, silent = true, buffer = 0 })
+		vim.diagnostic.open_float(nil, {
+			focus = false,
+			scope = "cursor",
+		})
 	end,
 })
 
--- TODO toggle relative colors
--- TODO toggle light/dark themes
+-- File Explorer ---------------------------------------------------------------
+require("mini.icons").setup()
+local mini_files = require("mini.files")
+vim.keymap.set("n", "<leader>e", function()
+	if not mini_files.close() then
+		mini_files.open()
+	end
+end)
+
+-- Formatting ------------------------------------------------------------------
+local conform = require("conform")
+conform.setup({
+	formatters_by_ft = {
+		lua = { "stylua", lsp_format = "fallback" },
+		python = { "ruff_format", lsp_format = "fallback" },
+		rust = { "rustfmt", lsp_format = "fallback" },
+	},
+})
+
+vim.keymap.set("n", "<leader>f", function()
+	conform.format({ async = true, lsp_format = "fallback" })
+end)
+
+-- Keymaps: Navigation ---------------------------------------------------------
+-- Keep these or drop them in favor of Rex primitives?
+
+-- Buffer navigation
+vim.keymap.set("n", "<s-l>", ":bnext<cr>")
+vim.keymap.set("n", "<s-h>", ":bprevious<cr>")
+vim.keymap.set("n", "<s-q>", require("mini.bufremove").delete)
+
+-- Window navigation (wincmd works in terminal mode)
+vim.keymap.set({ "n", "t" }, "<C-h>", "<cmd>wincmd h<cr>")
+vim.keymap.set({ "n", "t" }, "<C-j>", "<cmd>wincmd j<cr>")
+vim.keymap.set({ "n", "t" }, "<C-k>", "<cmd>wincmd k<cr>")
+vim.keymap.set({ "n", "t" }, "<C-l>", "<cmd>wincmd l<cr>")
+vim.keymap.set({ "n", "t" }, "<C-q>", "<cmd>wincmd q<cr>")
+
+-- Window resizing
+vim.keymap.set({ "n", "t" }, "<C-=>", "<cmd>wincmd +<cr>")
+vim.keymap.set({ "n", "t" }, "<C-->", "<cmd>wincmd -<cr>")
+vim.keymap.set({ "n", "t" }, "<C-.>", "<cmd>wincmd <<cr>")
+vim.keymap.set({ "n", "t" }, "<C-,>", "<cmd>wincmd ><cr>")
+
+-- Keymaps: Misc ---------------------------------------------------------------
+
+-- Escape to erase search highlights
+vim.keymap.set("n", "<Esc>", "<cmd>nohlsearch<CR>")
+
+-- Adjust indentation without leaving visual mode
+vim.keymap.set({ "n", "v" }, "<", "<gv")
+vim.keymap.set({ "n", "v" }, ">", ">gv")
+
+-- Autocommands: Misc ----------------------------------------------------------
+vim.api.nvim_create_autocmd("TextYankPost", {
+	callback = function()
+		vim.hl.on_yank()
+	end,
+})
+
+-- Resize splits if the neovim window is resized
+vim.api.nvim_create_autocmd({ "VimResized" }, {
+	callback = function()
+		local current_tab = vim.fn.tabpagenr()
+		vim.cmd("tabdo wincmd =")
+		vim.cmd("tabnext " .. current_tab)
+	end,
+})
+
+-- Wrap and check for spelling in text filetypes
+vim.api.nvim_create_autocmd("FileType", {
+	pattern = { "text", "gitcommit", "markdown" },
+	callback = function()
+		vim.opt_local.wrap = true
+		vim.opt_local.spell = true
+	end,
+})
